@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>現場でやること</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700;900&display=swap" rel="stylesheet">
+<style>
+/* VOICE: 落ち着いた業務ツール。現場で焦っていても迷わない、短く太い指示。
+   IDEA: 車内に常備する「点検票」— 上から順にチェックしていく紙の手順書。
+   PICTURE: 状況を選ぶと並ぶ、番号付きのチェックリストそのもの。
+   COLOUR and TYPE: 石灰色の地、白い票、警告のレンガ赤ひとつ。Noto Sans JP。
+   LAYOUT: 1カラム、上に役割切替と状況選択、下に手順。スマホ前提。 */
+:root{color-scheme:light dark;
+--bg:light-dark(#E9E6E1,#151413);--panel:light-dark(#FFFFFF,#201E1C);--ink:light-dark(#17140F,#F2EFEA);
+--mute:light-dark(#5A554D,#ABA59C);--line:light-dark(#D3CEC5,#3A3631);--acc:light-dark(#B42F18,#F27D62);
+--accbg:light-dark(#FBE9E4,#3A1F18);--ok:light-dark(#2F6B47,#7CC79B);--okbg:light-dark(#E6F2EA,#1C2E23);--chip:light-dark(#F4F2EE,#2A2724)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Noto Sans JP",system-ui,sans-serif;overflow-x:clip}
+.wrap{max-width:780px;margin:0 auto;padding:0 max(4vw,14px) 64px}
+header{padding:28px 0 18px}
+h1{font-size:clamp(26px,5vw,36px);line-height:1.15;margin:0 0 6px;font-weight:900;text-wrap:balance}
+.sub{color:var(--mute);font-size:14px;margin:0}
+.roles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:6px;position:sticky;top:0;z-index:5;margin-bottom:14px}
+.roles button{min-height:52px;border:0;border-radius:10px;background:transparent;color:var(--ink);font:inherit;font-size:14px;font-weight:700;line-height:1.25;cursor:pointer;padding:6px 4px}
+.roles button small{display:block;font-size:11px;font-weight:500;color:var(--mute)}
+.roles button[aria-pressed=true]{background:var(--ink);color:var(--panel)}
+.roles button[aria-pressed=true] small{color:inherit;opacity:.8}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px}
+.q{display:grid;grid-template-columns:8.5em minmax(0,1fr);gap:8px 14px;align-items:start;padding:10px 0;border-top:1px solid var(--line)}
+.q:first-of-type{border-top:0;padding-top:0}
+.q>span{font-weight:700;font-size:14px;padding-top:10px}
+.opts{display:flex;flex-wrap:wrap;gap:6px}
+.opts button{min-height:44px;padding:8px 14px;border-radius:999px;border:1px solid var(--line);background:var(--chip);color:var(--ink);font:inherit;font-size:15px;cursor:pointer}
+.opts button[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:700}
+button:focus-visible,a:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.bar{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:22px 0 10px}
+.bar h2{font-size:22px;margin:0;line-height:1.2;flex:1 1 auto}
+.prog{flex:1 1 100%;height:8px;background:var(--line);border-radius:4px;overflow:hidden}
+.prog i{display:block;height:100%;background:var(--ok);width:0;transition:width .3s}
+.ghost{min-height:44px;padding:8px 14px;border:1px solid var(--line);border-radius:10px;background:var(--panel);color:var(--ink);font:inherit;font-size:14px;cursor:pointer}
+.count{font-size:14px;color:var(--mute);white-space:nowrap}
+ol.steps{list-style:none;margin:0;padding:0;counter-reset:s}
+.step{counter-increment:s;display:grid;grid-template-columns:44px minmax(0,1fr) 48px;gap:12px;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px 14px;margin-bottom:10px}
+.step::before{content:counter(s);font-size:30px;font-weight:900;line-height:1;color:var(--ink);text-align:center;padding-top:2px}
+.step.crit{border-color:var(--acc);background:linear-gradient(var(--accbg),var(--accbg)) top/100% 0 no-repeat,var(--panel)}
+.step.crit::before{color:var(--acc)}
+.step h3{margin:0 0 4px;font-size:17px;line-height:1.4}
+.step ul{margin:0;padding-left:1.1em;color:var(--ink);font-size:15px}
+.step li{margin:2px 0}
+.tags{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:6px}
+.tag{font-size:12px;font-weight:700;padding:2px 8px;border-radius:6px;background:var(--chip);color:var(--mute);white-space:nowrap}
+.tag.c{background:var(--acc);color:#fff}
+.tels{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.tels a{display:inline-flex;flex-direction:column;justify-content:center;min-height:48px;padding:6px 12px;border-radius:10px;background:var(--chip);border:1px solid var(--line);color:var(--ink);text-decoration:none;line-height:1.25}
+.tels a small{font-size:12px;color:var(--mute)}
+.tels a b{font-size:17px;white-space:nowrap;letter-spacing:.02em}
+.chk{width:48px;height:48px;border-radius:12px;border:2px solid var(--line);background:var(--panel);cursor:pointer;display:grid;place-items:center;color:transparent}
+.chk svg{width:26px;height:26px}
+.step.done{background:var(--okbg);border-color:transparent}
+.step.done::before{color:var(--ok)}
+.step.done h3,.step.done ul{opacity:.6}
+.step.done .chk{background:var(--ok);border-color:var(--ok);color:#fff}
+.empty{background:var(--panel);border:1px dashed var(--line);border-radius:14px;padding:22px;color:var(--mute)}
+section.ref{margin-top:28px}
+section.ref h2{font-size:20px;margin:0 0 10px}
+.phrase{font-size:17px;font-weight:700;line-height:1.7;margin:0 0 12px}
+table{width:100%;border-collapse:collapse;font-size:15px}
+td{padding:9px 6px;border-top:1px solid var(--line);vertical-align:top}
+td:last-child{text-align:right;white-space:nowrap;font-weight:700}
+.note{font-size:13px;color:var(--mute);margin:10px 0 0}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--panel);padding:10px 16px;border-radius:10px;font-size:14px;opacity:0;transition:opacity .2s;pointer-events:none}
+.toast.on{opacity:1}
+@media(max-width:600px){.q{grid-template-columns:minmax(0,1fr)}.q>span{padding-top:0}.roles button{font-size:13px}.step{grid-template-columns:32px minmax(0,1fr) 48px;gap:10px;padding:14px 12px}.step::before{font-size:24px}}
+@media(prefers-reduced-motion:reduce){.prog i{transition:none}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+<h1>事故・故障が起きたら<br>現場でやること</h1>
+<p class="sub">状況を選ぶと、現場でやることが順番に並びます。人命救助が最優先。上から順に、ひとつずつ。</p>
+</header>
+
+<div class="panel" id="qs" aria-label="状況の選択"></div>
+
+<div class="bar">
+<h2 id="ttl">やること</h2>
+<span class="count" id="cnt"></span>
+<button class="ghost" id="reset" type="button">チェックを外す</button>
+<div class="prog" aria-hidden="true"><i id="pg"></i></div>
+</div>
+<ol class="steps" id="list"></ol>
+
+<section class="ref" id="jidan">
+<h2>示談やお金を求められたら</h2>
+<div class="panel">
+<p class="phrase" id="phr">「事故の対応や賠償については、会社の担当部署および保険会社を通じて行いますので、私の一存ではお答えできません。」</p>
+<p style="margin:0 0 12px">保険会社を聞かれたら：「損害保険ジャパンと契約しております」</p>
+<button class="ghost" id="copy" type="button">言い方をコピー</button>
+</div>
+</section>
+
+<section class="ref">
+<h2>110番で伝える4項目</h2>
+<div class="panel">
+<table><tbody>
+<tr><td><b>1. いつ・どこで</b><br>日時、住所・交差点名・目印（高速道路はキロポスト）</td></tr>
+<tr><td><b>2. どのように</b><br>追突・接触・出合い頭・単独事故など</td></tr>
+<tr><td><b>3. 誰が・何が</b><br>当事者の氏名・車両ナンバー・乗車人数</td></tr>
+<tr><td><b>4. どうなったか</b><br>ケガ人の有無と程度、車両・物件の破損、積載物・危険物の有無</td></tr>
+</tbody></table>
+</div>
+</section>
+
+<section class="ref">
+<h2>緊急連絡先</h2>
+<div class="panel">
+<table><tbody id="tels"></tbody></table>
+<p class="note">社内の連絡先（トータルメンテナンス課・直属上長・休日窓口）、指定工場、自車ナンバーは、車内のマニュアルで確認してください。</p>
+</div>
+</section>
+<p class="note">「緊急時対応ガイドライン（一般道・高速道路 統合版）」をもとに作成。管理部署：安全衛生委員会／トータルメンテナンス課</p>
+</div>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+{
+const S={role:'d',road:'gen',kind:'acc',inj:'no',drive:'yes',btype:'eng',fix:'no',time:'day'};
+let done={};
+try{const v=JSON.parse(localStorage.getItem('jiko-nav-v1')||'null');if(v){Object.assign(S,v.S||{});done=v.done||{};}}catch(e){}
+const save=()=>{try{localStorage.setItem('jiko-nav-v1',JSON.stringify({S,done}))}catch(e){}};
+
+const T={119:['救急・消防','119'],110:['警察','110'],9910:['道路緊急ダイヤル（無料）','#9910'],
+jiko:['損保ジャパン 事故受付','0120-256-110'],road:['損保ジャパン ロードサービス','0120-365-110']};
+const ROLE={d:'ドライバー',m:'役割者',v:'車両管理者'};
+
+const acc=s=>s.kind=='acc', hw=s=>s.road=='hw', day=s=>s.time=='day', inj=s=>s.inj=='yes'&&(acc(s)||hw(s));
+const tr=s=>{if(s.kind!='brk')return null;
+ if(s.btype=='eng'&&s.fix=='yes')return{m:'fix',t:'その場でブースター接続による再始動（レッカー会社が対応）'};
+ if(s.btype=='tire'&&s.fix=='yes')return{m:'fix',t:'その場でスペアタイヤに交換してもらう'};
+ if(day(s))return{m:'fac',t:'指定工場へ搬入（指定工場への事前連絡が必要）'};
+ return{m:'hq',t:'本社へレッカー搬送'};};
+const needTow=s=>{const t=tr(s);return (t&&t.m!='fix')||(acc(s)&&s.drive=='no');};
+const company=s=>[];
+
+const Q=[
+ {k:'road',label:'場所',o:[['gen','一般道'],['hw','高速道路']]},
+ {k:'kind',label:'何が起きた？',o:[['acc','事故（人・車・物と接触）'],['brk','故障・パンク']]},
+ {k:'inj',label:'負傷者・体調不良',o:[['yes','いる／分からない'],['no','いない']],show:s=>acc(s)||hw(s)},
+ {k:'drive',label:'自走できる？',o:[['yes','できる'],['no','できない']],show:acc},
+ {k:'btype',label:'故障の内容',o:[['eng','エンジンがかからない'],['tire','タイヤパンク'],['other','その他の走行不能']],show:s=>!acc(s)},
+ {k:'fix',label:'その場で直せそう？',o:s=>s.btype=='eng'?[['yes','再始動できそう（現場復帰可）'],['no','できない']]:[['yes','スペアタイヤあり'],['no','スペアなし']],show:s=>!acc(s)&&s.btype!='other'},
+ {k:'time',label:'いつ？',o:[['day','平日の日中'],['off','土日祝・夜間（工場休み含む）']]},
+];
+
+// r: 役割, o: 全員表示での順番, c: 表示条件
+const ST=[
+ {id:'d-stop',r:'d',o:10,c:()=>true,t:'直ちに停車・ハザード点灯',l:['周囲の安全状況を確認する']},
+ // 高速道路
+ {id:'d-hw1',r:'d',o:12,c:hw,t:'路肩・非常駐車帯へ寄せる（3分以内に初動）',l:['自走できない場合は無理に動かさない']},
+ {id:'d-hw2',r:'d',o:14,c:hw,t:'停止表示板・発炎筒を車両の50m以上後方に置く',l:['車道に背を向けず、後続車を常に見ながら設置する']},
+ {id:'d-hw3',r:'d',o:16,c:hw,crit:1,t:'全員ガードレールの外側へ避難',l:['車内に残らない（「少しの間だから」が最も危険）','車道を歩き回らない・壊れた車の前に立たない','荷物の取り出し・スマホ撮影は警察到着後']},
+ {id:'d-hw119',r:'d',o:18,c:s=>hw(s)&&inj(s),crit:1,t:'119番で救急を呼ぶ',l:['ガードレールの外から通報する','少しでもケガ・体調不良があれば迷わず呼ぶ'],tel:['119']},
+ {id:'d-hw-kan',r:'d',o:20,c:hw,t:'道路管制センターへ通報',l:['非常電話が最優先（1kmごと・トンネル内は200mごと）。受話器を取るだけで位置が伝わる','携帯からは道路緊急ダイヤル #9910'],tel:['9910']},
+ {id:'d-hw110',r:'d',o:22,c:s=>hw(s)&&acc(s),t:'110番で警察へ通報',l:['近くのキロポスト（例「東名下り 45.2」）で現在地を伝える','伝える4項目は下の「110番で伝える4項目」'],tel:['110']},
+ {id:'d-hw-co',r:'d',o:24,c:hw,t:'会社（管理者）へ第一報',l:s=>['路線名・上下線・キロポスト（例：〇〇自動車道 上り 12.5km付近）','負傷者の有無と状態','自走できるか（レッカーが必要か）','警察・道路管制への通報状況',day(s)?'平日日中：トータルメンテナンス課と直属上長':'土日祝・夜間：各上長・事務所当番、または休日窓口（当日の金庫番＝係長以上）','社内の電話番号は車内のマニュアルで確認'],tel:company},
+ {id:'d-hw-ins',r:'d',o:26,c:hw,t:'損保ジャパンへ連絡し「高速道路上」と伝える',l:s=>[acc(s)?'事故受付へ連絡。レッカーが必要ならロードサービスにも':'ロードサービスへ連絡','レッカー移動は警察・道路管制の指示が必要な場合がある',...(acc(s)&&!day(s)?['土日祝・夜間は必ず当日中に第一報']:[])],tel:s=>acc(s)?(s.drive=='no'?['jiko','road']:['jiko']):['road']},
+ // 一般道・事故
+ {id:'d-inj',r:'d',o:12,c:s=>!hw(s)&&acc(s),crit:1,t:s=>inj(s)?'負傷者の救護・119番【最優先】':'負傷者がいないか確認【最優先】',
+  l:s=>inj(s)?['意識・出血・動けるかを確認','迷わず119番。場所（住所・交差点名・目印）と人数・性別・おおよその年齢・症状・意識を伝える','むやみに動かさない（追突など差し迫った危険がある時を除く）','安全な範囲で止血などの応急手当']:['相手側も含め、意識・出血・動けるかを確認','少しでもケガ・体調不良があれば迷わず119番'],tel:['119']},
+ {id:'d-2ji',r:'d',o:14,c:s=>!hw(s)&&acc(s),t:'二次災害を防ぐ',l:['ハザード点灯のまま、自車・相手車両を路肩や空き地へ移動','発炎筒・停止表示板（三角表示板）を車両後方に設置','全員ガードレールの外側・歩道へ避難し、警察を待つ']},
+ {id:'d-110',r:'d',o:16,c:s=>!hw(s)&&acc(s),crit:1,t:'110番で警察へ届け出る（必ず）',l:['どんなに軽微でも必ず届け出る（保険請求の事故証明書に必要）','伝える4項目は下の「110番で伝える4項目」','相手が建物などで迷ったらトータルメンテナンス課へ相談'],tel:['110']},
+ {id:'d-co',r:'d',o:24,c:s=>!hw(s)&&acc(s),t:'社内へ報告',l:s=>[day(s)?'110番の後すぐ、トータルメンテナンス課へ。同時に直属の上長へ':'トータルメンテナンス課が不在の場合あり。各上長・事務所当番、または休日窓口（当日の金庫番＝係長以上）へ','いつ・どこで・誰と・ケガの有無・双方の損害状況','車種（パッカー車・ウィング車など）と車両ナンバー（4ケタで可）','作業中の事故・ケガの第一報は各上長へ','社内の電話番号は車内のマニュアルで確認'],tel:company},
+ {id:'d-ins',r:'d',o:26,c:s=>!hw(s)&&acc(s),crit:s=>!day(s),t:s=>day(s)?'損保ジャパン事故受付へ連絡':'損保ジャパン事故受付へ当日中に第一報（必須）',l:s=>[day(s)?'事故の大小により後回しになる場合あり。トータルメンテナンス課の指示に従う':'トータルメンテナンス課が不在の土日祝・夜間は必ず当日中に','現場で分かる範囲の情報でよい（いつ・どこで・だれが・事故状況）',...(s.drive=='no'?['自走できないのでロードサービスも手配']:[])],tel:s=>s.drive=='no'?['jiko','road']:['jiko']},
+ // 一般道・故障
+ {id:'d-b1',r:'d',o:12,c:s=>!hw(s)&&!acc(s),t:'安全な場所へ停車・避難',l:['車外の安全な場所で待機する']},
+ {id:'d-b2',r:'d',o:14,c:s=>!hw(s)&&!acc(s),t:'損保ジャパン ロードサービスへ電話',l:['24時間対応'],tel:['road']},
+ // 故障（共通）
+ {id:'d-web',r:'d',o:30,c:s=>!acc(s),t:'SMSの案内からWebで申し込む',l:['電話の後に届く案内を開き、画面どおり入力・送信']},
+ {id:'d-tr',r:'d',o:32,c:s=>!acc(s),t:s=>'対応：'+tr(s).t,l:s=>{const m=tr(s).m;return m=='fix'?['現場に復帰できる']:m=='fac'?['平日日中（工場営業時）は指定工場へ']:['夜間・休日・指定工場の休日は本社へ']}},
+ {id:'d-fac',r:'d',o:34,c:s=>!acc(s)&&tr(s).m=='fac',t:'指定工場への事前連絡を確認',l:['指定工場への搬入は事前連絡が必要','連絡先は車内マニュアルの記入欄']},
+ {id:'d-hq',r:'d',o:34,c:s=>!acc(s)&&tr(s).m=='hq',crit:1,t:'「後日、二次搬送が必要」とロードサービスに伝える',l:['本社から修理工場へ運び直すため、一次搬送の依頼時に必ず伝える']},
+ // 待機・帰社
+ {id:'d-wait',r:'d',o:40,c:s=>acc(s)||hw(s),crit:s=>acc(s),t:s=>acc(s)?'警察の確認が終わるまで現場で待つ':'避難場所で待機',l:s=>acc(s)?['現場を離れない（当て逃げ・ひき逃げとみなされる）','その場で示談しない・過失を認めない・賠償を約束しない','相手に求められたら下の「示談やお金を求められたら」の言い方で','上司またはトータルメンテナンス課の指示に従う']:['警察・レッカーの到着を待つ','車内に戻らない']},
+ {id:'d-home',r:'d',o:50,c:needTow,t:'帰社の手段を決める',l:['レッカー車への同乗は原則できない','上長に迎えを頼むか、タクシー等で帰社']},
+];
+
+const v=(x)=>typeof x=='function'?x(S):x;
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const telA=k=>{const [n,num]=T[k];return `<a href="tel:${encodeURIComponent(num.replace(/-/g,''))}"><small>${esc(n)}</small><b>${esc(num)}</b></a>`;};
+const CHK='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
+
+function renderQ(){
+ document.getElementById('qs').innerHTML=Q.filter(q=>!q.show||q.show(S)).map(q=>{
+  const o=typeof q.o=='function'?q.o(S):q.o;
+  return `<div class="q" role="group" aria-label="${esc(q.label)}"><span>${esc(q.label)}</span><div class="opts">${o.map(([k,l])=>`<button type="button" data-k="${q.k}" data-v="${k}" aria-pressed="${S[q.k]==k}">${esc(l)}</button>`).join('')}</div></div>`;}).join('');
+}
+function list(){return ST.filter(x=>x.r=='d'&&x.c(S)).sort((a,b)=>a.o-b.o);}
+function renderList(){
+ const L=list(), n=L.filter(x=>done[x.id]).length;
+ document.getElementById('ttl').textContent='現場でやること';
+ document.getElementById('cnt').textContent=L.length?`${n} / ${L.length} 完了`:'';
+ document.getElementById('pg').style.width=L.length?(n/L.length*100)+'%':'0';
+ document.getElementById('list').innerHTML=L.length?L.map(x=>{
+  const crit=v(x.crit), d=!!done[x.id], l=v(x.l)||[], tel=v(x.tel)||[];
+  const tags=(crit?'<span class="tag c">最重要</span>':'');
+  return `<li class="step${crit?' crit':''}${d?' done':''}"><div>${tags?`<div class="tags">${tags}</div>`:''}<h3>${esc(v(x.t))}</h3>${l.length?`<ul>${l.map(t=>`<li>${esc(t)}</li>`).join('')}</ul>`:''}${tel.length?`<div class="tels">${tel.map(telA).join('')}</div>`:''}</div><button type="button" class="chk" data-id="${x.id}" aria-pressed="${d}" aria-label="${esc(v(x.t))} を完了にする">${CHK}</button></li>`;}).join('')
+  :'';
+}
+function render(){renderQ();renderList();save();}
+
+document.getElementById('qs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;S[b.dataset.k]=b.dataset.v;render();});
+document.getElementById('list').addEventListener('click',e=>{const b=e.target.closest('.chk');if(!b)return;const id=b.dataset.id;if(done[id])delete done[id];else done[id]=1;renderList();save();});
+document.getElementById('reset').addEventListener('click',()=>{done={};renderList();save();toast('チェックをすべて外しました');});
+const toastEl=document.getElementById('toast');let tt;
+function toast(m){toastEl.textContent=m;toastEl.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>toastEl.classList.remove('on'),1800);}
+document.getElementById('copy').addEventListener('click',async()=>{try{await navigator.clipboard.writeText(document.getElementById('phr').textContent);toast('コピーしました');}catch(e){toast('コピーできませんでした。長押しで選択してください');}});
+document.getElementById('tels').innerHTML=[['救急・消防','119'],['警察','110'],['道路緊急ダイヤル（無料）','#9910'],['トータルメンテナンス課（平日日中）','車内マニュアル参照'],['土日祝・夜間：各上長・事務所当番／休日窓口','当日の金庫番（係長以上）'],['損保ジャパン 事故受付（24時間）','0120-256-110'],['損保ジャパン ロードサービス（24時間）','0120-365-110']].map(([a,b])=>`<tr><td>${esc(a)}</td><td>${/^[#\d-]+$/.test(b)?`<a href="tel:${encodeURIComponent(b.replace(/-/g,''))}" style="color:inherit">${esc(b)}</a>`:esc(b)}</td></tr>`).join('');
+render();
+}
+</script>
+</body>
+</html>
