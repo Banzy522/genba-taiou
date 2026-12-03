@@ -74,6 +74,11 @@ section.ref h2{font-size:20px;margin:0 0 10px}
 table{width:100%;border-collapse:collapse;font-size:15px}
 td{padding:9px 6px;border-top:1px solid var(--line);vertical-align:top}
 td:last-child{text-align:right;white-space:nowrap;font-weight:700}
+table.list4 td{text-align:left;white-space:normal;font-weight:400;padding:10px 4px}
+table.list4 tr:first-child td{border-top:0;padding-top:0}
+table.list4 b{display:block;font-size:16px}
+.warn{margin:10px 0 0;color:var(--acc);font-weight:700;font-size:15px;line-height:1.6}
+.warn a{color:inherit;white-space:nowrap}
 .note{font-size:13px;color:var(--mute);margin:10px 0 0}
 .toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--panel);padding:10px 16px;border-radius:10px;font-size:14px;opacity:0;transition:opacity .2s;pointer-events:none}
 .toast.on{opacity:1}
@@ -110,11 +115,11 @@ td:last-child{text-align:right;white-space:nowrap;font-weight:700}
 <section class="ref">
 <h2>110番で伝える4項目</h2>
 <div class="panel">
-<table><tbody>
-<tr><td><b>1. いつ・どこで</b><br>日時、住所・交差点名・目印（高速道路はキロポスト）</td></tr>
-<tr><td><b>2. どのように</b><br>追突・接触・出合い頭・単独事故など</td></tr>
-<tr><td><b>3. 誰が・何が</b><br>当事者の氏名・車両ナンバー・乗車人数</td></tr>
-<tr><td><b>4. どうなったか</b><br>ケガ人の有無と程度、車両・物件の破損、積載物・危険物の有無</td></tr>
+<table class="list4"><tbody>
+<tr><td><b>1. いつ・どこで</b>日時、住所・交差点名・目印（高速道路はキロポスト）</td></tr>
+<tr><td><b>2. どのように</b>追突・接触・出合い頭・単独事故など</td></tr>
+<tr><td><b>3. 誰が・何が</b>当事者の氏名・車両ナンバー・乗車人数</td></tr>
+<tr><td><b>4. どうなったか</b>ケガ人の有無と程度、車両・物件の破損、積載物・危険物の有無</td></tr>
 </tbody></table>
 </div>
 </section>
@@ -187,7 +192,7 @@ const ST=[
  {id:'d-b1',r:'d',o:12,c:s=>!hw(s)&&!acc(s),t:'安全な場所へ停車・避難',l:['車外の安全な場所で待機する']},
  {id:'d-b2',r:'d',o:14,c:s=>!hw(s)&&!acc(s),t:'損保ジャパン ロードサービスへ電話',l:s=>['24時間対応',...(s.btype=='body'?['上物（パッカー・ゲート・ウイング）のどこが、どう動かないかを伝える']:[])],tel:['road']},
  // 故障（共通）
- {id:'d-web',r:'d',o:30,c:s=>!acc(s),t:'SMSの案内からWebで申し込む',l:['電話の後に届く案内を開き、画面どおり入力・送信']},
+ {id:'d-web',r:'d',o:30,c:s=>!acc(s),t:'SMSの案内からWebで申し込む',l:['電話の後に届く案内を開き、画面どおり入力・送信'],warn:1},
  {id:'d-tr',r:'d',o:32,c:s=>!acc(s),t:s=>'対応：'+tr(s).t,l:s=>{const m=tr(s).m;return m=='fix'?['現場に復帰できる']:m=='fac'?['平日日中（工場営業時）は指定工場へ']:['夜間・休日・指定工場の休日は本社へ']}},
  {id:'d-fac',r:'d',o:34,c:s=>!acc(s)&&tr(s).m=='fac',t:'指定工場への事前連絡を確認',l:['指定工場への搬入は事前連絡が必要','連絡先は車内マニュアルの記入欄']},
  {id:'d-hq',r:'d',o:34,c:s=>!acc(s)&&tr(s).m=='hq',crit:1,t:'「後日、二次搬送が必要」とロードサービスに伝える',l:['本社から修理工場へ運び直すため、一次搬送の依頼時に必ず伝える']},
@@ -215,7 +220,7 @@ function renderList(){
  document.getElementById('list').innerHTML=L.length?L.map(x=>{
   const crit=v(x.crit), d=!!done[x.id], l=v(x.l)||[], tel=v(x.tel)||[];
   const tags=(crit?'<span class="tag c">最重要</span>':'');
-  return `<li class="step${crit?' crit':''}${d?' done':''}"><div>${tags?`<div class="tags">${tags}</div>`:''}<h3>${esc(v(x.t))}</h3>${l.length?`<ul>${l.map(t=>`<li>${esc(t)}</li>`).join('')}</ul>`:''}${x.box?`<div class="box"><b>${esc(x.box.h)}</b><ol>${x.box.i.map(t=>`<li>${esc(t)}</li>`).join('')}</ol></div>`:''}${tel.length?`<div class="tels">${tel.map(telA).join('')}</div>`:''}</div><button type="button" class="chk" data-id="${x.id}" aria-pressed="${d}" aria-label="${esc(v(x.t))} を完了にする">${CHK}</button></li>`;}).join('')
+  return `<li class="step${crit?' crit':''}${d?' done':''}"><div>${tags?`<div class="tags">${tags}</div>`:''}<h3>${esc(v(x.t))}</h3>${l.length?`<ul>${l.map(t=>`<li>${esc(t)}</li>`).join('')}</ul>`:''}${x.warn?`<p class="warn">※30分たっても折り返しがない場合は、三友レッカー（<a href="tel:0222314581">022-231-4581</a>）へ連絡し、状況と場所を伝えてレッカーを依頼する</p>`:''}${x.box?`<div class="box"><b>${esc(x.box.h)}</b><ol>${x.box.i.map(t=>`<li>${esc(t)}</li>`).join('')}</ol></div>`:''}${tel.length?`<div class="tels">${tel.map(telA).join('')}</div>`:''}</div><button type="button" class="chk" data-id="${x.id}" aria-pressed="${d}" aria-label="${esc(v(x.t))} を完了にする">${CHK}</button></li>`;}).join('')
   :'';
 }
 function render(){renderQ();renderList();save();}
