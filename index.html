@@ -50,6 +50,10 @@ ol.steps{list-style:none;margin:0;padding:0;counter-reset:s}
 .step h3{margin:0 0 4px;font-size:17px;line-height:1.4}
 .step ul{margin:0;padding-left:1.1em;color:var(--ink);font-size:15px}
 .step li{margin:2px 0}
+.box{margin-top:10px;border:2px solid var(--acc);border-radius:10px;padding:10px 12px;background:var(--accbg)}
+.box b{display:block;font-size:14px;margin-bottom:4px;color:var(--acc)}
+.box ol{margin:0;padding-left:1.4em;font-size:15px}
+.box li{margin:3px 0}
 .tags{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:6px}
 .tag{font-size:12px;font-weight:700;padding:2px 8px;border-radius:6px;background:var(--chip);color:var(--mute);white-space:nowrap}
 .tag.c{background:var(--acc);color:#fff}
@@ -134,25 +138,27 @@ try{const v=JSON.parse(localStorage.getItem('jiko-nav-v1')||'null');if(v){Object
 const save=()=>{try{localStorage.setItem('jiko-nav-v1',JSON.stringify({S,done}))}catch(e){}};
 
 const T={119:['救急・消防','119'],110:['警察','110'],9910:['道路緊急ダイヤル（無料）','#9910'],
-jiko:['損保ジャパン 事故受付','0120-256-110'],road:['損保ジャパン ロードサービス','0120-365-110']};
+jiko:['損保ジャパン 事故受付','0120-256-110'],road:['損保ジャパン ロードサービス','0120-365-110'],sanyu:['三友レッカー','022-231-4581']};
 const ROLE={d:'ドライバー',m:'役割者',v:'車両管理者'};
 
 const acc=s=>s.kind=='acc', hw=s=>s.road=='hw', day=s=>s.time=='day', inj=s=>s.inj=='yes'&&(acc(s)||hw(s));
 const tr=s=>{if(s.kind!='brk')return null;
+ if(s.btype=='body')return day(s)?{m:'fac',t:'指定工場へ搬入（指定工場への事前連絡が必要）'}:{m:'hq',t:'本社へレッカー搬送'};
  if(s.btype=='eng'&&s.fix=='yes')return{m:'fix',t:'その場でブースター接続による再始動（レッカー会社が対応）'};
  if(s.btype=='tire'&&s.fix=='yes')return{m:'fix',t:'その場でスペアタイヤに交換してもらう'};
  if(day(s))return{m:'fac',t:'指定工場へ搬入（指定工場への事前連絡が必要）'};
  return{m:'hq',t:'本社へレッカー搬送'};};
 const needTow=s=>{const t=tr(s);return (t&&t.m!='fix')||(acc(s)&&s.drive=='no');};
 const company=s=>[];
+const BOX110={h:'110番で伝える4項目',i:['いつ・どこで：日時、住所・交差点名・目印（高速道路はキロポスト）','どのように：追突・接触・出合い頭・単独事故など','誰が・何が：当事者の氏名・車両ナンバー・乗車人数','どうなったか：ケガ人の有無と程度、車両・物件の破損、積載物・危険物の有無']};
 
 const Q=[
  {k:'road',label:'場所',o:[['gen','一般道'],['hw','高速道路']]},
  {k:'kind',label:'何が起きた？',o:[['acc','事故（人・車・物と接触）'],['brk','故障・パンク']]},
  {k:'inj',label:'負傷者・体調不良',o:[['yes','いる／分からない'],['no','いない']],show:s=>acc(s)||hw(s)},
  {k:'drive',label:'自走できる？',o:[['yes','できる'],['no','できない']],show:acc},
- {k:'btype',label:'故障の内容',o:[['eng','エンジンがかからない'],['tire','タイヤパンク'],['other','その他の走行不能']],show:s=>!acc(s)},
- {k:'fix',label:'その場で直せそう？',o:s=>s.btype=='eng'?[['yes','再始動できそう（現場復帰可）'],['no','できない']]:[['yes','スペアタイヤあり'],['no','スペアなし']],show:s=>!acc(s)&&s.btype!='other'},
+ {k:'btype',label:'故障の内容',o:s=>[['eng','エンジンがかからない'],['tire','タイヤパンク'],...(hw(s)?[]:[['body','上物の故障（パッカー、ゲート、ウイング）']]),['other','その他の走行不能']],show:s=>!acc(s)},
+ {k:'fix',label:'その場で直せそう？',o:s=>s.btype=='eng'?[['yes','再始動できそう（現場復帰可）'],['no','できない']]:[['yes','スペアタイヤあり'],['no','スペアなし']],show:s=>!acc(s)&&s.btype!='other'&&s.btype!='body'},
  {k:'time',label:'いつ？',o:[['day','平日の日中'],['off','土日祝・夜間（工場休み含む）']]},
 ];
 
@@ -165,19 +171,21 @@ const ST=[
  {id:'d-hw3',r:'d',o:16,c:hw,crit:1,t:'全員ガードレールの外側へ避難',l:['車内に残らない（「少しの間だから」が最も危険）','車道を歩き回らない・壊れた車の前に立たない','荷物の取り出し・スマホ撮影は警察到着後']},
  {id:'d-hw119',r:'d',o:18,c:s=>hw(s)&&inj(s),crit:1,t:'119番で救急を呼ぶ',l:['ガードレールの外から通報する','少しでもケガ・体調不良があれば迷わず呼ぶ'],tel:['119']},
  {id:'d-hw-kan',r:'d',o:20,c:hw,t:'道路管制センターへ通報',l:['非常電話が最優先（1kmごと・トンネル内は200mごと）。受話器を取るだけで位置が伝わる','携帯からは道路緊急ダイヤル #9910'],tel:['9910']},
- {id:'d-hw110',r:'d',o:22,c:s=>hw(s)&&acc(s),t:'110番で警察へ通報',l:['近くのキロポスト（例「東名下り 45.2」）で現在地を伝える','伝える4項目は下の「110番で伝える4項目」'],tel:['110']},
+ {id:'d-hw110',r:'d',o:22,c:s=>hw(s)&&acc(s),t:'110番で警察へ通報',l:['近くのキロポスト（例「東名下り 45.2」）で現在地を伝える'],box:BOX110,tel:['110']},
  {id:'d-hw-co',r:'d',o:24,c:hw,t:'会社（管理者）へ第一報',l:s=>['路線名・上下線・キロポスト（例：〇〇自動車道 上り 12.5km付近）','負傷者の有無と状態','自走できるか（レッカーが必要か）','警察・道路管制への通報状況',day(s)?'平日日中：トータルメンテナンス課と直属上長':'土日祝・夜間：各上長・事務所当番、または休日窓口（当日の金庫番＝係長以上）','社内の電話番号は車内のマニュアルで確認'],tel:company},
  {id:'d-hw-ins',r:'d',o:26,c:hw,t:'損保ジャパンへ連絡し「高速道路上」と伝える',l:s=>[acc(s)?'事故受付へ連絡。レッカーが必要ならロードサービスにも':'ロードサービスへ連絡','レッカー移動は警察・道路管制の指示が必要な場合がある',...(acc(s)&&!day(s)?['土日祝・夜間は必ず当日中に第一報']:[])],tel:s=>acc(s)?(s.drive=='no'?['jiko','road']:['jiko']):['road']},
  // 一般道・事故
  {id:'d-inj',r:'d',o:12,c:s=>!hw(s)&&acc(s),crit:1,t:s=>inj(s)?'負傷者の救護・119番【最優先】':'負傷者がいないか確認【最優先】',
   l:s=>inj(s)?['意識・出血・動けるかを確認','迷わず119番。場所（住所・交差点名・目印）と人数・性別・おおよその年齢・症状・意識を伝える','むやみに動かさない（追突など差し迫った危険がある時を除く）','安全な範囲で止血などの応急手当']:['相手側も含め、意識・出血・動けるかを確認','少しでもケガ・体調不良があれば迷わず119番'],tel:['119']},
  {id:'d-2ji',r:'d',o:14,c:s=>!hw(s)&&acc(s),t:'二次災害を防ぐ',l:['ハザード点灯のまま、自車・相手車両を路肩や空き地へ移動','発炎筒・停止表示板（三角表示板）を車両後方に設置','全員ガードレールの外側・歩道へ避難し、警察を待つ']},
- {id:'d-110',r:'d',o:16,c:s=>!hw(s)&&acc(s),crit:1,t:'110番で警察へ届け出る（必ず）',l:['どんなに軽微でも必ず届け出る（保険請求の事故証明書に必要）','伝える4項目は下の「110番で伝える4項目」','相手が建物などで迷ったらトータルメンテナンス課へ相談'],tel:['110']},
+ {id:'d-110',r:'d',o:16,c:s=>!hw(s)&&acc(s),crit:1,t:'110番で警察へ届け出る（必ず）',l:['どんなに軽微でも必ず届け出る（保険請求の事故証明書に必要）','相手が建物などで迷ったらトータルメンテナンス課へ相談'],box:BOX110,tel:['110']},
  {id:'d-co',r:'d',o:24,c:s=>!hw(s)&&acc(s),t:'社内へ報告',l:s=>[day(s)?'110番の後すぐ、トータルメンテナンス課へ。同時に直属の上長へ':'トータルメンテナンス課が不在の場合あり。各上長・事務所当番、または休日窓口（当日の金庫番＝係長以上）へ','いつ・どこで・誰と・ケガの有無・双方の損害状況','車種（パッカー車・ウィング車など）と車両ナンバー（4ケタで可）','作業中の事故・ケガの第一報は各上長へ','社内の電話番号は車内のマニュアルで確認'],tel:company},
  {id:'d-ins',r:'d',o:26,c:s=>!hw(s)&&acc(s),crit:s=>!day(s),t:s=>day(s)?'損保ジャパン事故受付へ連絡':'損保ジャパン事故受付へ当日中に第一報（必須）',l:s=>[day(s)?'事故の大小により後回しになる場合あり。トータルメンテナンス課の指示に従う':'トータルメンテナンス課が不在の土日祝・夜間は必ず当日中に','現場で分かる範囲の情報でよい（いつ・どこで・だれが・事故状況）',...(s.drive=='no'?['自走できないのでロードサービスも手配']:[])],tel:s=>s.drive=='no'?['jiko','road']:['jiko']},
+ // 折り返しが来ない場合
+ {id:'d-sanyu',r:'d',o:28,c:s=>acc(s)&&s.drive=='no',crit:1,t:'30分たっても折り返しがなければ三友レッカーへ',l:['損保ジャパン事故受付に連絡してから30分たっても折り返しがない場合','三友レッカーに電話し、状況と場所を伝えてレッカーを依頼する'],tel:['sanyu']},
  // 一般道・故障
  {id:'d-b1',r:'d',o:12,c:s=>!hw(s)&&!acc(s),t:'安全な場所へ停車・避難',l:['車外の安全な場所で待機する']},
- {id:'d-b2',r:'d',o:14,c:s=>!hw(s)&&!acc(s),t:'損保ジャパン ロードサービスへ電話',l:['24時間対応'],tel:['road']},
+ {id:'d-b2',r:'d',o:14,c:s=>!hw(s)&&!acc(s),t:'損保ジャパン ロードサービスへ電話',l:s=>['24時間対応',...(s.btype=='body'?['上物（パッカー・ゲート・ウイング）のどこが、どう動かないかを伝える']:[])],tel:['road']},
  // 故障（共通）
  {id:'d-web',r:'d',o:30,c:s=>!acc(s),t:'SMSの案内からWebで申し込む',l:['電話の後に届く案内を開き、画面どおり入力・送信']},
  {id:'d-tr',r:'d',o:32,c:s=>!acc(s),t:s=>'対応：'+tr(s).t,l:s=>{const m=tr(s).m;return m=='fix'?['現場に復帰できる']:m=='fac'?['平日日中（工場営業時）は指定工場へ']:['夜間・休日・指定工場の休日は本社へ']}},
@@ -207,18 +215,18 @@ function renderList(){
  document.getElementById('list').innerHTML=L.length?L.map(x=>{
   const crit=v(x.crit), d=!!done[x.id], l=v(x.l)||[], tel=v(x.tel)||[];
   const tags=(crit?'<span class="tag c">最重要</span>':'');
-  return `<li class="step${crit?' crit':''}${d?' done':''}"><div>${tags?`<div class="tags">${tags}</div>`:''}<h3>${esc(v(x.t))}</h3>${l.length?`<ul>${l.map(t=>`<li>${esc(t)}</li>`).join('')}</ul>`:''}${tel.length?`<div class="tels">${tel.map(telA).join('')}</div>`:''}</div><button type="button" class="chk" data-id="${x.id}" aria-pressed="${d}" aria-label="${esc(v(x.t))} を完了にする">${CHK}</button></li>`;}).join('')
+  return `<li class="step${crit?' crit':''}${d?' done':''}"><div>${tags?`<div class="tags">${tags}</div>`:''}<h3>${esc(v(x.t))}</h3>${l.length?`<ul>${l.map(t=>`<li>${esc(t)}</li>`).join('')}</ul>`:''}${x.box?`<div class="box"><b>${esc(x.box.h)}</b><ol>${x.box.i.map(t=>`<li>${esc(t)}</li>`).join('')}</ol></div>`:''}${tel.length?`<div class="tels">${tel.map(telA).join('')}</div>`:''}</div><button type="button" class="chk" data-id="${x.id}" aria-pressed="${d}" aria-label="${esc(v(x.t))} を完了にする">${CHK}</button></li>`;}).join('')
   :'';
 }
 function render(){renderQ();renderList();save();}
 
-document.getElementById('qs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;S[b.dataset.k]=b.dataset.v;render();});
+document.getElementById('qs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;S[b.dataset.k]=b.dataset.v;if(hw(S)&&S.btype=='body')S.btype='other';render();});
 document.getElementById('list').addEventListener('click',e=>{const b=e.target.closest('.chk');if(!b)return;const id=b.dataset.id;if(done[id])delete done[id];else done[id]=1;renderList();save();});
 document.getElementById('reset').addEventListener('click',()=>{done={};renderList();save();toast('チェックをすべて外しました');});
 const toastEl=document.getElementById('toast');let tt;
 function toast(m){toastEl.textContent=m;toastEl.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>toastEl.classList.remove('on'),1800);}
 document.getElementById('copy').addEventListener('click',async()=>{try{await navigator.clipboard.writeText(document.getElementById('phr').textContent);toast('コピーしました');}catch(e){toast('コピーできませんでした。長押しで選択してください');}});
-document.getElementById('tels').innerHTML=[['救急・消防','119'],['警察','110'],['道路緊急ダイヤル（無料）','#9910'],['トータルメンテナンス課（平日日中）','車内マニュアル参照'],['土日祝・夜間：各上長・事務所当番／休日窓口','当日の金庫番（係長以上）'],['損保ジャパン 事故受付（24時間）','0120-256-110'],['損保ジャパン ロードサービス（24時間）','0120-365-110']].map(([a,b])=>`<tr><td>${esc(a)}</td><td>${/^[#\d-]+$/.test(b)?`<a href="tel:${encodeURIComponent(b.replace(/-/g,''))}" style="color:inherit">${esc(b)}</a>`:esc(b)}</td></tr>`).join('');
+document.getElementById('tels').innerHTML=[['救急・消防','119'],['警察','110'],['道路緊急ダイヤル（無料）','#9910'],['トータルメンテナンス課（平日日中）','車内マニュアル参照'],['土日祝・夜間：各上長・事務所当番／休日窓口','当日の金庫番（係長以上）'],['損保ジャパン 事故受付（24時間）','0120-256-110'],['損保ジャパン ロードサービス（24時間）','0120-365-110'],['三友レッカー（事故受付から30分折り返しがない時）','022-231-4581']].map(([a,b])=>`<tr><td>${esc(a)}</td><td>${/^[#\d-]+$/.test(b)?`<a href="tel:${encodeURIComponent(b.replace(/-/g,''))}" style="color:inherit">${esc(b)}</a>`:esc(b)}</td></tr>`).join('');
 render();
 }
 </script>
